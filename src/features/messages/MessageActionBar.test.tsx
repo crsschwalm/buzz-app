@@ -652,7 +652,7 @@ it("opens with keyboard, invokes a sibling action, and returns focus on Escape",
   render(
     <MessageActionBar
       copyText={() => "Hello"}
-      overflowItems={<MenuItem onClick={action}>Edit message</MenuItem>}
+      menuItems={{ edit: <MenuItem onClick={action}>Edit message</MenuItem> }}
     />,
   );
   const trigger = screen.getByRole("button", { name: "More message actions" });
@@ -915,7 +915,7 @@ it("opens a list's menu with the actions of the row under the press", async () =
               withToolbar
               messageId={id}
               copyText={() => id}
-              overflowItems={<MenuItem>{`Edit ${id}`}</MenuItem>}
+              menuItems={{ edit: <MenuItem>{`Edit ${id}`}</MenuItem> }}
             >
               <div data-message-id={id}>
                 <p>{`Text ${id}`}</p>
@@ -1002,7 +1002,7 @@ it("opens a list's menu from the keyboard and keeps its focus in the list", asyn
           withToolbar
           messageId="a"
           copyText={() => "a"}
-          overflowItems={<MenuItem>Edit a</MenuItem>}
+          menuItems={{ edit: <MenuItem>Edit a</MenuItem> }}
         >
           <div data-message-id="a">
             <button type="button">Open a</button>
