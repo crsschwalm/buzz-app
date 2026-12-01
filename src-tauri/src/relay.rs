@@ -1886,14 +1886,7 @@ pub(crate) fn media_protocol<R: tauri::Runtime>(
     let cache = ctx.app_handle().state::<MediaCache>().inner().clone();
     tauri::async_runtime::spawn(async move {
         let response = match media_request(&request) {
-            Ok(MediaRequest {
-                url,
-                channel,
-                range: None,
-            }) => cached_media(&cache, &host, Some(&fi), url, channel).await,
-            Ok(MediaRequest { url, range, .. }) => serve_media(&host, Some(&fi), url, range)
-                .await
-                .map(|(_, response)| response),
+            Ok(request) => serve_media_request(&cache, &host, Some(&fi), request).await,
             Err(status) => Err(status),
         };
         let mut response = response.unwrap_or_else(|status| {
@@ -1909,6 +1902,31 @@ pub(crate) fn media_protocol<R: tauri::Runtime>(
         }
         responder.respond(response);
     });
+}
+
+async fn serve_media_request(
+    cache: &MediaCache,
+    host: &IdentityHost,
+    fi: Option<&FederatedIdentity>,
+    request: MediaRequest,
+) -> std::result::Result<tauri::http::Response<Vec<u8>>, u16> {
+    let MediaRequest {
+        url,
+        channel,
+        range,
+        cacheable,
+    } = request;
+    if cacheable && range.is_none() {
+        return cached_media(cache, host, fi, url, channel).await;
+    }
+    let (_, mut response) = serve_media(host, fi, url, range).await?;
+    if !cacheable {
+        response.headers_mut().insert(
+            tauri::http::header::CACHE_CONTROL,
+            tauri::http::HeaderValue::from_static("no-store"),
+        );
+    }
+    Ok(response)
 }
 
 /// A whole image from disk, or from the relay and then saved to disk, with
@@ -2522,6 +2540,8 @@ struct MediaRequest {
     /// The channel whose message shows the image (`?channel=`).
     channel: Option<String>,
     range: Option<(u64, u64)>,
+    /// Draft previews have no channel to evict from (`?cache=no-store`).
+    cacheable: bool,
 }
 
 fn media_request(
@@ -2539,7 +2559,9 @@ fn media_request(
         None => None,
         Some(value) => Some(media_range(value.to_str().map_err(|_| 416u16)?).ok_or(416u16)?),
     };
-    let channel = url::form_urlencoded::parse(request.uri().query().unwrap_or("").as_bytes())
+    let mut query = url::form_urlencoded::parse(request.uri().query().unwrap_or("").as_bytes());
+    let channel = query
+        .clone()
         .find(|(key, _)| key == "channel")
         .map(|(_, value)| value.into_owned())
         .filter(|channel| !channel.is_empty());
@@ -2547,6 +2569,7 @@ fn media_request(
         url,
         channel,
         range,
+        cacheable: !query.any(|(key, value)| key == "cache" && value == "no-store"),
     })
 }
 
