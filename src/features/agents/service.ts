@@ -2546,6 +2546,7 @@ export function teamPrompt(
 export { fromOwner, mentionAuthority } from "./owner-attestation";
 import type { MentionRefusal } from "./owner-attestation";
 import {
+  clearMcpFailures,
   type McpInherited,
   type McpList,
   type McpStatus,
@@ -4596,6 +4597,7 @@ export class AgentsService extends Service implements Agents {
         );
     await this.runners.restart(agent.key, agent.name, async () => {
       for (const member of members) await type.retire?.(member.key);
+      clearMcpFailures(pubkey);
     });
   }
   async switchToAutomatic(agent: Agent, options: NoteChange = {}) {
