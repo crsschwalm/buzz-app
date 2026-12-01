@@ -1192,6 +1192,7 @@ function MessageRowContent({
           </>
         ),
         share: actionItems("share", !!target),
+        edit: managementItems("edit"),
         more: (
           <>
             {managementItems("more")}
@@ -1200,7 +1201,6 @@ function MessageRowContent({
             {actionItems("more", !!target)}
           </>
         ),
-        edit: managementItems("edit"),
         report: reportItem,
       }}
     >
