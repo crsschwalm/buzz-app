@@ -423,6 +423,7 @@ function ConnectedAppContent({ services }: { services: AppServices }) {
         true,
         () => services.communities.reload(),
         services.shortcutBindings,
+        services.commands,
       ),
     [services],
   );
@@ -890,6 +891,7 @@ function ConnectedAppContent({ services }: { services: AppServices }) {
               relay={services.relay}
               navigator={services.navigation}
               agents={services.agents}
+              commands={services.commands}
             />
           )}
           workspaceRef={setWorkspaceElement}
