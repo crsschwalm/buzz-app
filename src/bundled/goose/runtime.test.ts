@@ -603,7 +603,7 @@ it("starts one worker for providers replaced in turn, once every replaced one ha
     await vi.waitFor(() =>
       expect(
         f.fake.geese[1]?.turns
-          .map((turn) => turn.text.match(/Request: "(\w+)"/)?.[1])
+          .map((turn) => turn.text.match(/"content":"(\w+)"/)?.[1])
           .sort(),
       ).toEqual(["Second", "Third"]),
     );
